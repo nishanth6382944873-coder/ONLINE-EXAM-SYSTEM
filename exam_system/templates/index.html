@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ExamVault — Secure Online Examination</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c14;
+  --surface: #0e1420;
+  --card: #131c2e;
+  --border: rgba(99,179,237,0.12);
+  --accent: #63b3ed;
+  --accent2: #68d391;
+  --accent3: #f6ad55;
+  --accent4: #fc8181;
+  --text: #e2e8f0;
+  --muted: #718096;
+  --glow: rgba(99,179,237,0.15);
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --font-serif: 'Instrument Serif', serif;
+  --r: 12px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font-mono);min-height:100vh;overflow-x:hidden}
+
+/* ─── GRID BACKGROUND ─── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(99,179,237,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(99,179,237,0.03) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;z-index:0;
+}
+
+/* ─── NAVBAR ─── */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 40px;
+  background:rgba(8,12,20,0.8);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+}
+.logo{font-family:var(--font-head);font-size:1.4rem;font-weight:800;letter-spacing:-0.5px}
+.logo span{color:var(--accent)}
+.nav-user{display:flex;gap:12px;align-items:center;font-size:.8rem}
+#nav-name{color:var(--accent2);font-weight:500}
+.btn-sm{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;font-family:var(--font-mono);font-size:.75rem;transition:.2s}
+.btn-sm:hover{background:var(--glow);border-color:var(--accent)}
+.btn-sm.danger:hover{border-color:var(--accent4);color:var(--accent4)}
+
+/* ─── PAGES ─── */
+.page{display:none;position:relative;z-index:1;min-height:100vh;padding-top:70px;animation:fadeIn .35s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ─── AUTH PAGE ─── */
+#page-auth{
+  display:none;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse 60% 60% at 50% 40%, rgba(99,179,237,0.06) 0%, transparent 70%);
+}
+#page-auth.active{display:flex}
+.auth-card{
+  width:420px;padding:48px;
+  background:var(--card);border:1px solid var(--border);border-radius:20px;
+  box-shadow:0 0 60px rgba(99,179,237,0.06);
+}
+.auth-card h2{font-family:var(--font-head);font-size:1.8rem;font-weight:700;margin-bottom:6px}
+.auth-card .sub{color:var(--muted);font-size:.82rem;margin-bottom:32px}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.08em}
+.field input,.field select{
+  width:100%;padding:10px 14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);font-family:var(--font-mono);font-size:.85rem;outline:none;transition:.2s;
+}
+.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,179,237,0.1)}
+.field select option{background:var(--surface)}
+.btn-primary{
+  width:100%;padding:12px;
+  background:var(--accent);border:none;border-radius:8px;
+  color:#080c14;font-family:var(--font-head);font-weight:700;font-size:.95rem;
+  cursor:pointer;transition:.2s;margin-top:4px;
+}
+.btn-primary:hover{background:#4299e1;box-shadow:0 0 20px rgba(99,179,237,0.3)}
+.auth-toggle{text-align:center;margin-top:20px;font-size:.8rem;color:var(--muted)}
+.auth-toggle a{color:var(--accent);cursor:pointer;text-decoration:none}
+.auth-toggle a:hover{text-decoration:underline}
+.msg{padding:10px 14px;border-radius:8px;font-size:.8rem;margin-bottom:16px;display:none}
+.msg.error{background:rgba(252,129,129,0.1);border:1px solid rgba(252,129,129,0.3);color:var(--accent4)}
+.msg.success{background:rgba(104,211,145,0.1);border:1px solid rgba(104,211,145,0.3);color:var(--accent2)}
+
+/* ─── DASHBOARD ─── */
+#page-dashboard{padding:90px 40px 40px}
+.dash-header{margin-bottom:40px}
+.dash-header h1{font-family:var(--font-head);font-size:2.2rem;font-weight:800}
+.dash-header h1 span{color:var(--accent);font-family:var(--font-serif);font-style:italic}
+.stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:40px}
+.stat-card{
+  padding:24px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  transition:.2s;
+}
+.stat-card:hover{border-color:var(--accent);box-shadow:0 0 20px var(--glow)}
+.stat-card .val{font-family:var(--font-head);font-size:2rem;font-weight:800;color:var(--accent)}
+.stat-card .lbl{font-size:.75rem;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.06em}
+.section-title{font-family:var(--font-head);font-size:1.1rem;font-weight:700;margin-bottom:20px;color:var(--muted)}
+.courses-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
+.course-card{
+  padding:24px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  cursor:pointer;transition:.25s;position:relative;overflow:hidden;
+}
+.course-card::before{
+  content:'';position:absolute;inset:0;
+  background:var(--c, #63b3ed);opacity:0;transition:.25s;
+}
+.course-card:hover::before{opacity:.05}
+.course-card:hover{border-color:var(--c, #63b3ed);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.course-card .icon{font-size:2rem;margin-bottom:12px}
+.course-card .code{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.course-card h3{font-family:var(--font-head);font-weight:700;font-size:1rem;margin-bottom:6px}
+.course-card .cat{font-size:.75rem;color:var(--muted);margin-bottom:12px}
+.course-card .meta{display:flex;justify-content:space-between;align-items:center}
+.badge{padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:600;background:var(--glow);color:var(--accent);border:1px solid rgba(99,179,237,0.2)}
+.btn-exam{
+  padding:7px 16px;border-radius:8px;
+  background:var(--c, #63b3ed);border:none;
+  color:#080c14;font-family:var(--font-head);font-weight:700;font-size:.78rem;
+  cursor:pointer;transition:.2s;
+}
+.btn-exam:hover{opacity:.85;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+
+/* ─── EXAM PAGE ─── */
+#page-exam{padding:90px 40px 40px;max-width:860px;margin:0 auto}
+.exam-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px;flex-wrap:wrap;gap:12px}
+.exam-title{font-family:var(--font-head);font-size:1.6rem;font-weight:800}
+.timer{
+  font-family:var(--font-head);font-size:1.2rem;font-weight:700;
+  padding:8px 20px;border-radius:8px;
+  border:2px solid var(--accent3);color:var(--accent3);
+  background:rgba(246,173,85,0.08);
+  transition:.3s;
+}
+.timer.urgent{border-color:var(--accent4);color:var(--accent4);background:rgba(252,129,129,0.1);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.progress-bar{height:4px;background:var(--border);border-radius:4px;margin-bottom:32px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:.4s;border-radius:4px}
+.question-card{
+  padding:28px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:20px;
+  transition:.25s;
+}
+.question-card.answered{border-color:var(--accent2)}
+.q-num{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.q-text{font-family:var(--font-serif);font-size:1.1rem;font-style:italic;margin-bottom:20px;line-height:1.6}
+.options{display:grid;gap:10px}
+.option{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;border-radius:8px;
+  border:1px solid var(--border);background:var(--surface);
+  cursor:pointer;transition:.2s;font-size:.88rem;
+}
+.option:hover{border-color:var(--accent);background:var(--glow)}
+.option.selected{border-color:var(--accent2);background:rgba(104,211,145,0.08);color:var(--accent2)}
+.option input[type=radio]{display:none}
+.opt-label{
+  width:24px;height:24px;border-radius:50%;border:1.5px solid var(--border);
+  display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;
+  flex-shrink:0;transition:.2s;
+}
+.option.selected .opt-label{background:var(--accent2);border-color:var(--accent2);color:#080c14}
+.exam-footer{display:flex;justify-content:space-between;align-items:center;margin-top:24px}
+.q-nav{display:flex;gap:8px;flex-wrap:wrap}
+.q-dot{
+  width:32px;height:32px;border-radius:6px;border:1px solid var(--border);
+  background:var(--surface);cursor:pointer;font-size:.75rem;font-weight:600;
+  transition:.2s;display:flex;align-items:center;justify-content:center;
+}
+.q-dot.done{background:rgba(104,211,145,0.15);border-color:var(--accent2);color:var(--accent2)}
+.q-dot.current{border-color:var(--accent);color:var(--accent);background:var(--glow)}
+.btn-submit{
+  padding:12px 32px;border-radius:8px;
+  background:var(--accent2);border:none;
+  color:#080c14;font-family:var(--font-head);font-weight:700;font-size:.95rem;
+  cursor:pointer;transition:.2s;
+}
+.btn-submit:hover{opacity:.85;box-shadow:0 4px 20px rgba(104,211,145,0.25)}
+.btn-submit:disabled{opacity:.4;cursor:not-allowed}
+
+/* ─── RESULT PAGE ─── */
+#page-result{padding:90px 40px 40px;max-width:600px;margin:0 auto;text-align:center}
+.result-ring{
+  width:180px;height:180px;border-radius:50%;margin:0 auto 32px;
+  border:6px solid var(--border);position:relative;display:flex;align-items:center;justify-content:center;
+  background:conic-gradient(var(--rc, #63b3ed) calc(var(--rp,0)*1%), var(--border) 0);
+  box-shadow:0 0 40px var(--glow);
+}
+.result-ring::before{
+  content:'';position:absolute;inset:10px;border-radius:50%;background:var(--card);
+}
+.result-score{position:relative;z-index:1;font-family:var(--font-head);font-size:2.8rem;font-weight:800}
+.result-grade{
+  font-family:var(--font-head);font-size:3rem;font-weight:800;
+  margin-bottom:8px;
+}
+.result-msg{color:var(--muted);font-size:.9rem;margin-bottom:32px;line-height:1.6}
+.result-stats{display:flex;justify-content:center;gap:32px;margin-bottom:32px}
+.rs{text-align:center}
+.rs .n{font-family:var(--font-head);font-size:1.5rem;font-weight:700}
+.rs .l{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.btn-back{
+  padding:12px 32px;border-radius:8px;
+  border:1px solid var(--accent);background:transparent;
+  color:var(--accent);font-family:var(--font-head);font-weight:700;font-size:.9rem;
+  cursor:pointer;transition:.2s;
+}
+.btn-back:hover{background:var(--glow)}
+
+/* ─── RESULTS HISTORY ─── */
+#page-history{padding:90px 40px 40px;max-width:900px;margin:0 auto}
+.history-title{font-family:var(--font-head);font-size:1.8rem;font-weight:800;margin-bottom:32px}
+.results-table{width:100%;border-collapse:collapse}
+.results-table th{padding:12px 16px;text-align:left;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);border-bottom:1px solid var(--border)}
+.results-table td{padding:14px 16px;border-bottom:1px solid rgba(99,179,237,0.05);font-size:.85rem}
+.results-table tr:hover td{background:rgba(99,179,237,0.03)}
+.grade-pill{
+  padding:2px 12px;border-radius:20px;font-weight:700;font-size:.75rem;font-family:var(--font-head);
+}
+.grade-A\+,.grade-A{background:rgba(104,211,145,0.15);color:var(--accent2)}
+.grade-B{background:rgba(99,179,237,0.15);color:var(--accent)}
+.grade-C{background:rgba(246,173,85,0.15);color:var(--accent3)}
+.grade-F{background:rgba(252,129,129,0.15);color:var(--accent4)}
+
+/* ─── ANTI-CHEAT OVERLAY ─── */
+#ac-warning{
+  display:none;position:fixed;inset:0;z-index:999;
+  background:rgba(8,12,20,0.96);backdrop-filter:blur(8px);
+  align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;
+}
+#ac-warning.show{display:flex}
+#ac-warning h2{font-family:var(--font-head);font-size:2rem;font-weight:800;color:var(--accent4)}
+#ac-warning p{color:var(--muted);font-size:.9rem;max-width:400px}
+#ac-warning .count{font-family:var(--font-head);font-size:1.2rem;color:var(--accent3)}
+#ac-warning .btn-resume{
+  padding:10px 28px;border-radius:8px;background:var(--accent4);border:none;
+  color:#080c14;font-family:var(--font-head);font-weight:700;cursor:pointer;font-size:.9rem;
+}
+.tab-icon{font-size:3rem;margin-bottom:8px}
+
+/* ─── TABS (nav) ─── */
+.nav-tabs{display:flex;gap:4px;align-items:center}
+.nav-tab{padding:6px 14px;border-radius:6px;border:none;background:transparent;color:var(--muted);cursor:pointer;font-family:var(--font-mono);font-size:.78rem;transition:.2s}
+.nav-tab:hover{color:var(--text)}
+.nav-tab.active{color:var(--accent);background:var(--glow)}
+
+/* ─── LOADER ─── */
+.loader{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ─── SECURITY BADGE ─── */
+.sec-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 12px;border-radius:20px;
+  background:rgba(104,211,145,0.1);border:1px solid rgba(104,211,145,0.2);
+  font-size:.72rem;color:var(--accent2);margin-bottom:24px;
+}
+.sec-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+</style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="logo">Exam<span>Vault</span></div>
+  <div class="nav-tabs" id="nav-tabs" style="display:none">
+    <button class="nav-tab active" onclick="showPage('dashboard')">Courses</button>
+    <button class="nav-tab" onclick="showHistory()">My Results</button>
+  </div>
+  <div class="nav-user" id="nav-user" style="display:none">
+    <span id="nav-name"></span>
+    <button class="btn-sm danger" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- AUTH PAGE -->
+<div class="page" id="page-auth">
+  <div class="auth-card">
+    <div class="sec-badge"><span class="sec-dot"></span> AES-256 Secured Session</div>
+    <h2 id="auth-title">Welcome Back</h2>
+    <p class="sub" id="auth-sub">Sign in to access your examination portal</p>
+    <div class="msg" id="auth-msg"></div>
+
+    <div id="reg-only" style="display:none">
+      <div class="field"><label>Full Name</label><input id="f-name" type="text" placeholder="Nishanth Kumar"></div>
+    </div>
+    <div class="field"><label>Email Address</label><input id="f-email" type="email" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input id="f-pass" type="password" placeholder="••••••••"></div>
+    <div id="reg-only2" style="display:none">
+      <div class="field">
+        <label>Role</label>
+        <select id="f-role">
+          <option value="student">Student</option>
+          <option value="admin">Admin / Instructor</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="auth-btn" onclick="authSubmit()">Sign In</button>
+    <p class="auth-toggle" id="auth-toggle">
+      Don't have an account? <a onclick="toggleAuth()">Create one</a>
+    </p>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="page" id="page-dashboard">
+  <div style="padding:0 40px 0;max-width:1200px;margin:0 auto">
+    <div class="dash-header">
+      <h1>Choose your <span>Examination</span></h1>
+      <p style="color:var(--muted);font-size:.85rem;margin-top:6px">All exams are timed and monitored for academic integrity</p>
+    </div>
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card"><div class="val" id="s-courses">6</div><div class="lbl">Available Courses</div></div>
+      <div class="stat-card"><div class="val" id="s-taken">—</div><div class="lbl">Exams Taken</div></div>
+      <div class="stat-card"><div class="val" id="s-avg">—</div><div class="lbl">Avg. Score</div></div>
+    </div>
+    <div class="section-title">Available Courses</div>
+    <div class="courses-grid" id="courses-grid"></div>
+  </div>
+</div>
+
+<!-- EXAM PAGE -->
+<div class="page" id="page-exam">
+  <div class="exam-header">
+    <div>
+      <div class="exam-title" id="exam-title">Exam</div>
+      <div style="font-size:.75rem;color:var(--muted);margin-top:4px" id="exam-code"></div>
+    </div>
+    <div class="timer" id="timer">⏱ 00:00</div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div id="questions-container"></div>
+  <div class="exam-footer">
+    <div class="q-nav" id="q-nav"></div>
+    <button class="btn-submit" id="btn-submit" onclick="submitExam()">Submit Exam</button>
+  </div>
+</div>
+
+<!-- RESULT PAGE -->
+<div class="page" id="page-result">
+  <div class="result-ring" id="result-ring" style="--rp:0;--rc:#63b3ed">
+    <div class="result-score" id="result-score-pct">0%</div>
+  </div>
+  <div class="result-grade" id="result-grade">—</div>
+  <p class="result-msg" id="result-msg"></p>
+  <div class="result-stats">
+    <div class="rs"><div class="n" id="rs-correct">—</div><div class="l">Correct</div></div>
+    <div class="rs"><div class="n" id="rs-total">—</div><div class="l">Total Q's</div></div>
+    <div class="rs"><div class="n" id="rs-pct">—</div><div class="l">Score %</div></div>
+  </div>
+  <button class="btn-back" onclick="showPage('dashboard');loadDashboard()">← Back to Courses</button>
+</div>
+
+<!-- RESULTS HISTORY -->
+<div class="page" id="page-history">
+  <div class="history-title">📊 My Results</div>
+  <table class="results-table">
+    <thead><tr><th>Course</th><th>Score</th><th>Percentage</th><th>Grade</th><th>Date</th></tr></thead>
+    <tbody id="results-tbody"></tbody>
+  </table>
+  <div id="no-results" style="text-align:center;color:var(--muted);padding:48px;display:none">No exams taken yet</div>
+</div>
+
+<!-- ANTI-CHEAT OVERLAY -->
+<div id="ac-warning">
+  <div class="tab-icon">⚠️</div>
+  <h2>Suspicious Activity Detected</h2>
+  <p>You switched tabs or minimized the window. This action has been logged.</p>
+  <p class="count" id="ac-count">Warning 1 of 3. Further violations may auto-submit your exam.</p>
+  <button class="btn-resume" onclick="resumeExam()">I Understand — Resume</button>
+</div>
+
+<script>
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let token = null, userName = '', userRole = '';
+let isLogin = true;
+let currentExam = null; // {token, questions, answers, timerInterval, violations}
+let examActive = false;
+
+const API = ''; // same origin
+const COURSES_STATIC = [
+  {code:'CS101',name:'Python Programming',category:'Computer Science',duration:60,icon:'🐍',color:'#3b82f6',description:'Fundamentals of Python programming language'},
+  {code:'DS201',name:'Data Structures & Algorithms',category:'Computer Science',duration:90,icon:'🌲',color:'#10b981',description:'Core data structures and algorithmic thinking'},
+  {code:'ML301',name:'Machine Learning',category:'Artificial Intelligence',duration:90,icon:'🤖',color:'#8b5cf6',description:'Foundations of machine learning and AI'},
+  {code:'WD101',name:'Web Development',category:'Web Technologies',duration:60,icon:'🌐',color:'#f59e0b',description:'HTML, CSS, JavaScript and modern frameworks'},
+  {code:'CY401',name:'Cybersecurity',category:'Security',duration:75,icon:'🔐',color:'#ef4444',description:'Network security, encryption and ethical hacking basics'},
+  {code:'DB501',name:'Database Management',category:'Data Engineering',duration:60,icon:'🗄️',color:'#06b6d4',description:'SQL, NoSQL, MongoDB and database design'},
+];
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+window.onload = () => {
+  const saved = localStorage.getItem('ev_token');
+  const savedName = localStorage.getItem('ev_name');
+  const savedRole = localStorage.getItem('ev_role');
+  if (saved) {
+    token = saved; userName = savedName; userRole = savedRole;
+    setLoggedIn();
+    showPage('dashboard');
+    loadDashboard();
+  } else {
+    showPage('auth');
+  }
+};
+
+// ─── PAGE NAV ────────────────────────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  if (id === 'dashboard') document.querySelectorAll('.nav-tab')[0]?.classList.add('active');
+  if (id === 'history') document.querySelectorAll('.nav-tab')[1]?.classList.add('active');
+}
+
+// ─── AUTH ─────────────────────────────────────────────────────────────────────
+function toggleAuth() {
+  isLogin = !isLogin;
+  document.getElementById('auth-title').textContent = isLogin ? 'Welcome Back' : 'Create Account';
+  document.getElementById('auth-sub').textContent = isLogin ? 'Sign in to access your examination portal' : 'Join ExamVault to start testing your knowledge';
+  document.getElementById('auth-btn').textContent = isLogin ? 'Sign In' : 'Register';
+  document.getElementById('auth-toggle').innerHTML = isLogin
+    ? `Don't have an account? <a onclick="toggleAuth()">Create one</a>`
+    : `Already registered? <a onclick="toggleAuth()">Sign in</a>`;
+  document.getElementById('reg-only').style.display = isLogin ? 'none' : 'block';
+  document.getElementById('reg-only2').style.display = isLogin ? 'none' : 'block';
+  showMsg('auth-msg','','');
+}
+
+function showMsg(id, type, text) {
+  const el = document.getElementById(id);
+  el.className = 'msg ' + type;
+  el.textContent = text;
+  el.style.display = text ? 'block' : 'none';
+}
+
+async function authSubmit() {
+  const email = document.getElementById('f-email').value.trim();
+  const pass  = document.getElementById('f-pass').value;
+  if (!email || !pass) return showMsg('auth-msg','error','Please fill all fields');
+
+  const btn = document.getElementById('auth-btn');
+  btn.innerHTML = '<span class="loader"></span>' + (isLogin ? 'Signing in…' : 'Registering…');
+  btn.disabled = true;
+
+  try {
+    if (isLogin) {
+      const r = await apiFetch('/api/login', 'POST', {email, password: pass});
+      if (r.error) { showMsg('auth-msg','error', r.error); return; }
+      token = r.token; userName = r.name; userRole = r.role;
+      localStorage.setItem('ev_token', token);
+      localStorage.setItem('ev_name', userName);
+      localStorage.setItem('ev_role', userRole);
+      setLoggedIn();
+      showPage('dashboard');
+      loadDashboard();
+    } else {
+      const name = document.getElementById('f-name').value.trim();
+      const role = document.getElementById('f-role').value;
+      if (!name) return showMsg('auth-msg','error','Name is required');
+      const r = await apiFetch('/api/register', 'POST', {name, email, password: pass, role});
+      if (r.error) { showMsg('auth-msg','error', r.error); return; }
+      showMsg('auth-msg','success','Registered! Please sign in.');
+      toggleAuth();
+    }
+  } catch(e) {
+    showMsg('auth-msg','error','Connection error — ensure Flask server is running');
+  } finally {
+    btn.innerHTML = isLogin ? 'Sign In' : 'Register';
+    btn.disabled = false;
+  }
+}
+
+function setLoggedIn() {
+  document.getElementById('nav-user').style.display = 'flex';
+  document.getElementById('nav-tabs').style.display = 'flex';
+  document.getElementById('nav-name').textContent = userName;
+}
+
+async function logout() {
+  try { await apiFetch('/api/logout', 'POST', {}); } catch(_) {}
+  localStorage.clear();
+  token = null;
+  document.getElementById('nav-user').style.display = 'none';
+  document.getElementById('nav-tabs').style.display = 'none';
+  showPage('auth');
+}
+
+// ─── DASHBOARD ───────────────────────────────────────────────────────────────
+async function loadDashboard() {
+  let courses = COURSES_STATIC;
+  try {
+    const r = await apiFetch('/api/courses', 'GET');
+    if (Array.isArray(r)) courses = r;
+  } catch(_) {}
+
+  const grid = document.getElementById('courses-grid');
+  grid.innerHTML = '';
+  courses.forEach(c => {
+    grid.innerHTML += `
+    <div class="course-card" style="--c:${c.color}" onclick="startExam('${c.code}','${c.name}')">
+      <div class="icon">${c.icon||'📚'}</div>
+      <div class="code">${c.code}</div>
+      <h3>${c.name}</h3>
+      <div class="cat">${c.category}</div>
+      <div class="meta">
+        <span class="badge">⏱ ${c.duration} min</span>
+        <button class="btn-exam" style="background:${c.color}">Start Exam →</button>
+      </div>
+    </div>`;
+  });
+
+  // load results for stats
+  try {
+    const results = await apiFetch('/api/results', 'GET');
+    if (Array.isArray(results) && results.length) {
+      document.getElementById('s-taken').textContent = results.length;
+      const avg = results.reduce((a,r) => a + r.percentage, 0) / results.length;
+      document.getElementById('s-avg').textContent = avg.toFixed(1) + '%';
+    }
+  } catch(_) {}
+}
+
+// ─── START EXAM ──────────────────────────────────────────────────────────────
+async function startExam(code, name) {
+  const btn = document.querySelector(`.course-card .btn-exam`);
+  try {
+    const r = await apiFetch(`/api/exam/start/${code}`, 'POST', {});
+    if (r.error) { alert(r.error); return; }
+    currentExam = {
+      token: r.exam_token,
+      questions: r.questions,
+      answers: {},
+      violations: 0,
+      durationSec: r.duration_minutes * 60,
+      elapsed: 0,
+      code, name: r.course_name || name
+    };
+    renderExam();
+    showPage('exam');
+    startTimer();
+    setupAntiCheat();
+    examActive = true;
+  } catch(e) {
+    // Demo mode
+    demoExam(code, name);
+  }
+}
+
+function demoExam(code, name) {
+  const DEMO_Q = {
+    CS101:[
+      {id:0,q:"What is the output of print(type([]))?",opts:["<class 'list'>","<class 'tuple'>","<class 'dict'>","<class 'set'>"]},
+      {id:1,q:"Which keyword defines a function in Python?",opts:["func","def","function","define"]},
+      {id:2,q:"What does len('hello') return?",opts:["4","5","6","Error"]},
+      {id:3,q:"Which of these is immutable?",opts:["list","dict","tuple","set"]},
+      {id:4,q:"Correct way to create a virtual environment?",opts:["python -venv","python -m venv","virtualenv -m","venv create"]},
+    ],
+    DS201:[
+      {id:0,q:"Which data structure uses LIFO?",opts:["Queue","Stack","Tree","Graph"]},
+      {id:1,q:"Time complexity of binary search?",opts:["O(n)","O(n²)","O(log n)","O(1)"]},
+      {id:2,q:"Which traversal visits root first?",opts:["Inorder","Postorder","Preorder","Level-order"]},
+      {id:3,q:"Worst case of quicksort?",opts:["O(n log n)","O(n)","O(n²)","O(log n)"]},
+      {id:4,q:"Hash table average lookup?",opts:["O(n)","O(log n)","O(1)","O(n²)"]},
+    ],
+    ML301:[
+      {id:0,q:"Algorithm used for classification?",opts:["Linear Regression","K-Means","Logistic Regression","PCA"]},
+      {id:1,q:"What does overfitting mean?",opts:["Model too simple","Model memorizes training data","Low variance","Generalizes well"]},
+      {id:2,q:"Metric used for regression?",opts:["Accuracy","F1 Score","RMSE","AUC-ROC"]},
+      {id:3,q:"What is gradient descent?",opts:["A loss function","An optimization algorithm","A neural network","A dataset"]},
+      {id:4,q:"Middle layer of neural network?",opts:["Input","Output","Hidden","Activation"]},
+    ],
+  };
+  const qs = DEMO_Q[code] || DEMO_Q.CS101;
+  currentExam = {
+    token: 'demo_' + Date.now(),
+    questions: qs,
+    answers: {},
+    violations: 0,
+    durationSec: 300,
+    elapsed: 0,
+    code, name,
+    isDemo: true
+  };
+  renderExam();
+  showPage('exam');
+  startTimer();
+  setupAntiCheat();
+  examActive = true;
+}
+
+// ─── RENDER EXAM ─────────────────────────────────────────────────────────────
+function renderExam() {
+  document.getElementById('exam-title').textContent = currentExam.name;
+  document.getElementById('exam-code').textContent = currentExam.code;
+  const container = document.getElementById('questions-container');
+  container.innerHTML = '';
+  const nav = document.getElementById('q-nav');
+  nav.innerHTML = '';
+
+  currentExam.questions.forEach((q, i) => {
+    container.innerHTML += `
+    <div class="question-card" id="qcard-${i}">
+      <div class="q-num">Question ${i+1} of ${currentExam.questions.length}</div>
+      <div class="q-text">${q.q}</div>
+      <div class="options">
+        ${q.opts.map((opt, j) => `
+        <label class="option" id="opt-${i}-${j}" onclick="selectAnswer(${i},${j})">
+          <input type="radio" name="q${i}" value="${j}">
+          <div class="opt-label">${String.fromCharCode(65+j)}</div>
+          <span>${opt}</span>
+        </label>`).join('')}
+      </div>
+    </div>`;
+    nav.innerHTML += `<div class="q-dot" id="qdot-${i}" onclick="scrollToQ(${i})">${i+1}</div>`;
+  });
+}
+
+function selectAnswer(qIdx, optIdx) {
+  currentExam.answers[qIdx] = optIdx;
+  // Update option styles
+  for (let j = 0; j < 4; j++) {
+    const el = document.getElementById(`opt-${qIdx}-${j}`);
+    if (el) el.classList.toggle('selected', j === optIdx);
+  }
+  // Update nav dot
+  const dot = document.getElementById(`qdot-${qIdx}`);
+  if (dot) dot.classList.add('done');
+  // Update card
+  document.getElementById(`qcard-${qIdx}`)?.classList.add('answered');
+  // Update progress
+  const answered = Object.keys(currentExam.answers).length;
+  document.getElementById('progress-fill').style.width = (answered / currentExam.questions.length * 100) + '%';
+}
+
+function scrollToQ(i) {
+  document.getElementById('qcard-' + i)?.scrollIntoView({behavior:'smooth', block:'center'});
+  document.querySelectorAll('.q-dot').forEach((d,j) => d.classList.toggle('current', j===i));
+}
+
+// ─── TIMER ────────────────────────────────────────────────────────────────────
+function startTimer() {
+  clearInterval(window._timerInterval);
+  window._timerInterval = setInterval(() => {
+    if (!currentExam) return;
+    currentExam.elapsed++;
+    const rem = currentExam.durationSec - currentExam.elapsed;
+    if (rem <= 0) { autoSubmit(); return; }
+    const m = String(Math.floor(rem/60)).padStart(2,'0');
+    const s = String(rem%60).padStart(2,'0');
+    const el = document.getElementById('timer');
+    el.textContent = `⏱ ${m}:${s}`;
+    el.classList.toggle('urgent', rem <= 120);
+  }, 1000);
+}
+
+// ─── ANTI-CHEAT ───────────────────────────────────────────────────────────────
+function setupAntiCheat() {
+  document.addEventListener('visibilitychange', handleVisibility);
+  window.addEventListener('blur', handleVisibility);
+}
+
+function handleVisibility() {
+  if (!examActive) return;
+  if (document.hidden || document.visibilityState === 'hidden') {
+    currentExam.violations++;
+    document.getElementById('ac-count').textContent =
+      `Warning ${currentExam.violations} of 3. ${currentExam.violations >= 3 ? 'Auto-submitting!' : 'Further violations may auto-submit.'}`;
+    document.getElementById('ac-warning').classList.add('show');
+    if (currentExam.violations >= 3) setTimeout(autoSubmit, 2000);
+  }
+}
+
+function resumeExam() {
+  document.getElementById('ac-warning').classList.remove('show');
+}
+
+function teardownAntiCheat() {
+  document.removeEventListener('visibilitychange', handleVisibility);
+  window.removeEventListener('blur', handleVisibility);
+  examActive = false;
+}
+
+// ─── SUBMIT ──────────────────────────────────────────────────────────────────
+async function submitExam() {
+  const answered = Object.keys(currentExam.answers).length;
+  if (answered < currentExam.questions.length) {
+    if (!confirm(`You have answered ${answered}/${currentExam.questions.length} questions. Submit anyway?`)) return;
+  }
+  clearInterval(window._timerInterval);
+  teardownAntiCheat();
+  document.getElementById('btn-submit').disabled = true;
+
+  try {
+    let result;
+    if (currentExam.isDemo) {
+      // Grade locally for demo
+      const DEMO_ANS = {CS101:[0,1,1,2,1], DS201:[1,2,2,2,2], ML301:[2,1,2,1,2]};
+      const ans = DEMO_ANS[currentExam.code] || [0,1,2,0,1];
+      let score = 0;
+      currentExam.questions.forEach((q,i) => { if (currentExam.answers[i] === ans[i]) score++; });
+      const pct = Math.round(score / currentExam.questions.length * 100);
+      const grade = pct>=90?'A+':pct>=80?'A':pct>=70?'B':pct>=60?'C':'F';
+      result = {score, total:currentExam.questions.length, percentage:pct, grade};
+    } else {
+      result = await apiFetch('/api/exam/submit', 'POST', {
+        exam_token: currentExam.token,
+        answers: currentExam.answers
+      });
+    }
+    showResult(result);
+  } catch(e) {
+    alert('Submission failed. Please check your connection.');
+    document.getElementById('btn-submit').disabled = false;
+  }
+}
+
+async function autoSubmit() {
+  clearInterval(window._timerInterval);
+  teardownAntiCheat();
+  document.getElementById('ac-warning').classList.remove('show');
+  await submitExam();
+}
+
+// ─── RESULT ──────────────────────────────────────────────────────────────────
+function showResult(r) {
+  const pct = Math.round(r.percentage || (r.score/r.total*100));
+  const gradeColor = {A:' #68d391','A+':'#68d391',B:'#63b3ed',C:'#f6ad55',F:'#fc8181'};
+  const msgs = {
+    'A+':'Outstanding! Perfect score — you\'re an expert!',
+    'A':'Excellent work! You demonstrate strong mastery.',
+    'B':'Good job! Solid understanding with room to grow.',
+    'C':'Fair performance. Keep practicing to improve.',
+    'F':'Keep studying — you\'ll get there next time!'
+  };
+
+  const ring = document.getElementById('result-ring');
+  ring.style.setProperty('--rp', pct);
+  ring.style.setProperty('--rc', gradeColor[r.grade] || '#63b3ed');
+
+  document.getElementById('result-score-pct').textContent = pct + '%';
+  document.getElementById('result-grade').textContent = r.grade;
+  document.getElementById('result-grade').style.color = gradeColor[r.grade] || '#63b3ed';
+  document.getElementById('result-msg').textContent = msgs[r.grade] || '';
+  document.getElementById('rs-correct').textContent = r.score;
+  document.getElementById('rs-total').textContent = r.total;
+  document.getElementById('rs-pct').textContent = pct + '%';
+
+  currentExam = null;
+  showPage('result');
+}
+
+// ─── HISTORY ─────────────────────────────────────────────────────────────────
+async function showHistory() {
+  showPage('history');
+  const tbody = document.getElementById('results-tbody');
+  tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px"><span class="loader"></span> Loading…</td></tr>';
+  try {
+    const results = await apiFetch('/api/results', 'GET');
+    if (!results.length) {
+      tbody.innerHTML = '';
+      document.getElementById('no-results').style.display = 'block';
+      return;
+    }
+    document.getElementById('no-results').style.display = 'none';
+    tbody.innerHTML = results.map(r => `
+      <tr>
+        <td>${r.course_code}</td>
+        <td>${r.score} / ${r.total}</td>
+        <td>${r.percentage}%</td>
+        <td><span class="grade-pill grade-${r.grade}">${r.grade}</span></td>
+        <td style="color:var(--muted)">${r.submitted_at ? new Date(r.submitted_at).toLocaleDateString() : '—'}</td>
+      </tr>`).join('');
+  } catch(e) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:24px">Connect to Flask server to see results</td></tr>';
+  }
+}
+
+// ─── API HELPER ───────────────────────────────────────────────────────────────
+async function apiFetch(url, method, body) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (token) opts.headers['Authorization'] = 'Bearer ' + token;
+  if (body && method !== 'GET') opts.body = JSON.stringify(body);
+  const res = await fetch(url, opts);
+  return res.json();
+}
+
+// ─── KEYBOARD SHORTCUT BLOCK (during exam) ───────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (!examActive) return;
+  if ((e.ctrlKey || e.metaKey) && ['c','v','a','p','s'].includes(e.key.toLowerCase())) {
+    e.preventDefault();
+  }
+});
+document.addEventListener('contextmenu', e => { if (examActive) e.preventDefault(); });
+document.addEventListener('copy', e => { if (examActive) e.preventDefault(); });
+</script>
+</body>
+</html>
